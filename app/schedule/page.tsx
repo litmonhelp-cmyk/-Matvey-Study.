@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, BookOpen, CalendarDays, Clock3, FileText, GraduationCap, LayoutDashboard, ListTodo, Plus, Trash2, Pencil, X, Check } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Clock3, FileText, GraduationCap, BrainCircuit, LayoutDashboard, ListTodo, Plus, Trash2, Pencil, X, Check } from 'lucide-react';
 
 type Subject = { id: string; name: string };
 type Lesson = {
@@ -121,6 +121,7 @@ export default function SchedulePage() {
           <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
           <Link className="nav-item" href="/tasks"><ListTodo size={18}/>Задания</Link>
           <Link className="nav-item" href="/materials"><FileText size={18}/>Материалы</Link>
+        <Link className="nav-item" href="/assistant"><BrainCircuit size={18}/>AI-помощник</Link>
         </nav>
       </aside>
       <section className="content">
