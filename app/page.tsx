@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { BookOpen, CalendarDays, CheckCircle2, Clock3, FileText, GraduationCap, LayoutDashboard, ListTodo, Sparkles, Target, TrendingUp } from 'lucide-react';
+import { BookOpen, BrainCircuit, CalendarDays, CheckCircle2, Clock3, FileText, GraduationCap, LayoutDashboard, ListTodo, Sparkles, Target, TrendingUp } from 'lucide-react';
 
 type Subject = { id: string; name: string };
 type Task = { id: string; title: string; subject_id: string | null; due_at: string | null; status: 'todo' | 'doing' | 'done'; priority: 'low' | 'normal' | 'high' };
@@ -76,6 +76,7 @@ export default function Home() {
         <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
         <Link className="nav-item" href="/tasks"><ListTodo size={18}/>Задания<small>{activeTasks.length}</small></Link>
         <Link className="nav-item" href="/materials"><FileText size={18}/>Материалы</Link>
+        <Link className="nav-item" href="/assistant"><BrainCircuit size={18}/>AI-помощник</Link>
       </nav>
       <div className="side-bottom"><div className="progress-card"><Target size={17}/><div><b>Учебный прогресс</b><span>{completed} из {tasks.length} заданий</span><div className="progress"><i style={{ width: (tasks.length ? completed / tasks.length * 100 : 0) + '%' }}/></div></div></div></div>
     </aside>
@@ -95,7 +96,7 @@ export default function Home() {
             {loading ? <p className="empty">Загружаю расписание…</p> : todayLessons.length ? todayLessons.map((lesson, index) => <div className="lesson" key={lesson.id}><div className="time"><b>{formatTime(lesson.start_time)}</b><span>{formatTime(lesson.end_time)}</span></div><i className={'mark ' + (index % 3 === 0 ? 'blue' : index % 3 === 1 ? 'violet' : 'amber')}/><div><b>{subjectName(lesson.subject_id)}</b><span>{lesson.lesson_type || 'Занятие'}{lesson.room ? ' · Аудитория ' + lesson.room : ''}</span></div><small>{String(index + 1).padStart(2, '0')}</small></div>) : <p className="empty">{weekday === 0 || weekday === 6 ? 'Сегодня выходной. Занятий нет.' : 'На сегодня занятия не добавлены.'}</p>}
             <p className="footnote"><Clock3 size={14}/> Данные загружаются из твоего расписания.</p>
           </section>
-          <section className="panel ai"><div className="orb"><Sparkles/></div><small>MATVEY AI</small><h2>Твой учебный<br/>помощник</h2><p>Планирование подготовки, объяснение сложных тем и контроль дедлайнов.</p><span className="soon">AI подключим на следующем этапе</span></section>
+          <section className="panel ai"><div className="orb"><Sparkles/></div><small>MATVEY AI</small><h2>Твой учебный<br/>помощник</h2><p>Планирование подготовки, объяснение сложных тем и контроль дедлайнов.</p><Link href="/assistant" className="soon">Открыть AI-помощника ↗</Link></section>
         </div>
         <section className="panel tasks"><div className="panel-head"><div><small>НЕ ПОТЕРЯЙ ИЗ ВИДУ</small><h2>Ближайшие задания</h2></div><Link className="link" href="/tasks">Все задания ↗</Link></div>
           {loading ? <p className="empty">Загружаю задания…</p> : upcomingTasks.length ? upcomingTasks.map(task => <div className="task" key={task.id}><span className={task.status === 'doing' ? 'priority-dot high' : 'priority-dot normal'}/><div className="task-copy"><b>{task.title}</b><span>{subjectName(task.subject_id)}</span></div><small>{formatDue(task.due_at)}</small></div>) : <p className="empty">Активных заданий пока нет. Можно немного выдохнуть 🙂</p>}
