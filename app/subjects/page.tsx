@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { ArrowLeft, BookOpen, Plus, Pencil, Trash2, X, Check } from 'lucide-react';
@@ -22,7 +22,7 @@ export default function SubjectsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const loadSubjects = useCallback(async () => {
     setLoading(true);
