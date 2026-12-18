@@ -123,10 +123,9 @@ export default function TasksPage() {
         <p className="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</p>
         <nav>
           <Link className="nav-item" href="/"><LayoutDashboard size={18}/>Обзор</Link>
-          <span className="nav-item active"><ListTodo size={18}/>Задания</span>
+          <Link className="nav-item" href="/schedule"><CalendarDays size={18}/>Расписание</Link>
           <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
-          <span className="nav-item"><CalendarDays size={18}/>Расписание</span>
-          <span className="nav-item"><FileText size={18}/>Материалы</span>
+          <span className="nav-item active"><ListTodo size={18}/>Задания</span>
         </nav>
       </aside>
       <section className="content">
