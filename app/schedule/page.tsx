@@ -120,6 +120,7 @@ export default function SchedulePage() {
           <span className="nav-item active"><CalendarDays size={18}/>Расписание</span>
           <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
           <Link className="nav-item" href="/tasks"><ListTodo size={18}/>Задания</Link>
+          <Link className="nav-item" href="/materials"><FileText size={18}/>Материалы</Link>
         </nav>
       </aside>
       <section className="content">
