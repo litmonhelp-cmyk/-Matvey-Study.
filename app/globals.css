@@ -14,3 +14,14 @@
 .subject-message{font-size:11px;color:#83d9b5;padding:10px 13px;background:#143126;border:1px solid #285640;border-radius:9px;margin:12px 0}
 .subject-message.error{color:#ffaaaa;background:#351d27;border-color:#633342}
 @media(max-width:700px){.subject-actions{flex-wrap:wrap}.subject-row{gap:7px}.subject-icon-button{width:30px;height:30px}}
+
+.task-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:15px}
+.task-summary>div{padding:15px 17px;background:linear-gradient(145deg,#131e2e,#101927);border:1px solid var(--line);border-radius:12px}
+.task-summary span,.task-summary b{display:block}.task-summary span{font-size:10px;color:var(--muted)}.task-summary b{font:800 21px Manrope;margin-top:7px}
+.task-form-panel{margin-bottom:15px}.task-description{resize:vertical;min-height:80px}.task-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.task-filter,.task-db-meta select{background:#0b1524;border:1px solid #2a3d56;border-radius:8px;color:#c9d8eb;padding:8px 10px;font:10px 'DM Sans';outline:0}
+.task-db-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid #223047}.task-db-main{min-width:0;flex:1}
+.task-db-title{display:flex;align-items:center;gap:9px}.task-db-title b{font-size:12px}.task-db-main>span{display:block;font-size:10px;color:#91bfff;margin-top:5px}.task-db-main p{font-size:10px;color:var(--muted);margin:7px 0 0;white-space:pre-wrap}
+.task-db-meta{display:flex;align-items:center;gap:9px}.task-db-meta small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:9px;white-space:nowrap}
+.priority-dot{width:7px;height:7px;border-radius:50%;background:#8291a8}.priority-dot.low{background:#67d8b1}.priority-dot.normal{background:#83bdff}.priority-dot.high{background:#f39b75}
+@media(max-width:700px){.task-summary{grid-template-columns:repeat(2,1fr);gap:8px}.task-summary>div{padding:12px}.task-db-row{align-items:flex-start;flex-direction:column}.task-db-meta{width:100%;justify-content:flex-end;flex-wrap:wrap}.task-form-grid{grid-template-columns:1fr}.task-filter{max-width:125px}}
