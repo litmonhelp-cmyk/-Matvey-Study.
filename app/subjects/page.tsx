@@ -105,6 +105,7 @@ export default function SubjectsPage() {
           <Link className="nav-item" href="/schedule"><CalendarDays size={18}/>Расписание</Link>
           <span className="nav-item active"><BookOpen size={18}/>Предметы</span>
           <Link className="nav-item" href="/tasks"><ListTodo size={18}/>Задания</Link>
+          <Link className="nav-item" href="/materials"><FileText size={18}/>Материалы</Link>
         </nav>
       </aside>
       <section className="content">
