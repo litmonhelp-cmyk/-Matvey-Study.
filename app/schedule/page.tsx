@@ -117,9 +117,9 @@ export default function SchedulePage() {
         <p className="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</p>
         <nav>
           <Link className="nav-item" href="/"><LayoutDashboard size={18}/>Обзор</Link>
-          <Link className="nav-item" href="/tasks"><ListTodo size={18}/>Задания</Link>
-          <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
           <span className="nav-item active"><CalendarDays size={18}/>Расписание</span>
+          <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
+          <Link className="nav-item" href="/tasks"><ListTodo size={18}/>Задания</Link>
         </nav>
       </aside>
       <section className="content">
