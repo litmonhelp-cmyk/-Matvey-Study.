@@ -11,7 +11,7 @@ type Lesson = {
   week_type: 'all' | 'odd' | 'even'; lesson_type: string | null; room: string | null; notes: string | null;
 };
 const weekdays = [{ value: 1, label: 'Понедельник' }, { value: 2, label: 'Вторник' }, { value: 3, label: 'Среда' }, { value: 4, label: 'Четверг' }, { value: 5, label: 'Пятница' }];
-const standardTimes = [{ start: '09:00', end: '10:20', label: '1-я пара · 09:00–10:20' }, { start: '10:30', end: '11:50', label: '2-я пара · 10:30–11:50' }, { start: '12:10', end: '13:30', label: '3-я пара · 12:10–13:30' }, { start: '13:50', end: '15:10', label: '4-я пара · 13:50–15:10' }, { start: '15:20', end: '16:40', label: '5-я пара · 15:20–16:40' }];
+const standardTimes = [{ start: '09:00', end: '10:20', label: '1-я пара · 09:00–10:20' }, { start: '10:30', end: '11:50', label: '2-я пара · 10:30–11:50' }, { start: '12:10', end: '13:30', label: '3-я пара · 12:10–13:30' }];
 // 14 декабря 2026 года пользователь обозначил как чётную неделю.
 const EVEN_WEEK_ANCHOR = '2026-12-14';
 function getWeekType(date: Date): 'odd' | 'even' {
