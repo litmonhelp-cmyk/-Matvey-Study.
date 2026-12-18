@@ -126,6 +126,7 @@ export default function TasksPage() {
           <Link className="nav-item" href="/schedule"><CalendarDays size={18}/>Расписание</Link>
           <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
           <span className="nav-item active"><ListTodo size={18}/>Задания</span>
+          <Link className="nav-item" href="/materials"><FileText size={18}/>Материалы</Link>
         </nav>
       </aside>
       <section className="content">
