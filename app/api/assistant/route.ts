@@ -9,8 +9,8 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: 'Сессия истекла. Войди в аккаунт заново.' }, { status: 401 });
 
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) return NextResponse.json({ error: 'AI ещё не настроен: добавь OPENAI_API_KEY в переменные окружения Vercel.' }, { status: 503 });
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return NextResponse.json({ error: 'AI ещё не настроен: добавь GEMINI_API_KEY в переменные окружения Vercel.' }, { status: 503 });
 
     const body = await request.json();
     const messages = Array.isArray(body.messages) ? body.messages as ChatMessage[] : [];
@@ -43,32 +43,35 @@ export async function POST(request: Request) {
 Актуальный контекст Matvey Study (данные текущего авторизованного пользователя):
 ${JSON.stringify(context)}`;
 
-    const apiResponse = await fetch('https://api.openai.com/v1/responses', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-5.5',
-        instructions,
-        input: safeMessages,
-        store: false,
-        max_output_tokens: 1200,
-      }),
-    });
+    const apiResponse = await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+      {
+        method: 'POST',
+        headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: instructions }] },
+          contents: safeMessages.map((item) => ({
+            role: item.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: item.content }],
+          })),
+          generationConfig: { maxOutputTokens: 1200 },
+        }),
+      }
+    );
 
     const result = await apiResponse.json();
     if (!apiResponse.ok) {
-      const message = typeof result?.error?.message === 'string' ? result.error.message : 'Не удалось получить ответ от AI.';
+      const message = typeof result?.error?.message === 'string' ? result.error.message : 'Не удалось получить ответ от Gemini.';
       return NextResponse.json({ error: message }, { status: apiResponse.status >= 500 ? 502 : 400 });
     }
 
-    const reply = Array.isArray(result.output)
-      ? result.output.flatMap((item: { type?: string; content?: { type?: string; text?: string }[] }) =>
-          item.type === 'message' && Array.isArray(item.content)
-            ? item.content.filter(part => part.type === 'output_text' && typeof part.text === 'string').map(part => part.text)
-            : []
-        ).join('\n')
+    const reply = Array.isArray(result.candidates?.[0]?.content?.parts)
+      ? result.candidates[0].content.parts
+          .filter((part: { text?: string }) => typeof part.text === 'string')
+          .map((part: { text: string }) => part.text)
+          .join('\n')
       : '';
-    if (!reply) return NextResponse.json({ error: 'AI вернул пустой ответ. Попробуй ещё раз.' }, { status: 502 });
+    if (!reply) return NextResponse.json({ error: 'Gemini вернул пустой ответ. Попробуй ещё раз.' }, { status: 502 });
     return NextResponse.json({ reply });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Внутренняя ошибка сервера.';
