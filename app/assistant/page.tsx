@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, BrainCircuit, CalendarDays, FileText, GraduationCap, LayoutDashboard, ListTodo, Send, Sparkles, User } from 'lucide-react';
 
