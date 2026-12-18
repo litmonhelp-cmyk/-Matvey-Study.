@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, BookOpen, Plus, Pencil, Trash2, X, Check } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Plus, Pencil, Trash2, X } from 'lucide-react';
 
 type Subject = {
   id: string;
@@ -100,7 +100,12 @@ export default function SubjectsPage() {
         <div className="brand"><div className="brand-mark"><BookOpen /></div><div><b>MATVEY STUDY</b><span>PERSONAL ACADEMIC OS</span></div></div>
         <div className="profile"><div className="avatar">M</div><div><b>Матвей</b><span>НУ «ОМА» · группа 1207</span></div><i className="online" /></div>
         <p className="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</p>
-        <nav><Link className="nav-item" href="/">Обзор</Link><span className="nav-item active"><BookOpen size={18}/>Предметы</span></nav>
+        <nav>
+          <Link className="nav-item" href="/"><LayoutDashboard size={18}/>Обзор</Link>
+          <Link className="nav-item" href="/schedule"><CalendarDays size={18}/>Расписание</Link>
+          <span className="nav-item active"><BookOpen size={18}/>Предметы</span>
+          <Link className="nav-item" href="/tasks"><ListTodo size={18}/>Задания</Link>
+        </nav>
       </aside>
       <section className="content">
         <header className="topbar"><span>ЛИЧНОЕ ПРОСТРАНСТВО　/　ПРЕДМЕТЫ</span><Link href="/" className="link"><ArrowLeft size={14} style={{display:'inline',verticalAlign:'middle'}}/> На главную</Link></header>
