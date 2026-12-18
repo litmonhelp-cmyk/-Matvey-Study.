@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { BookOpen, CalendarDays, Check, FileText, GraduationCap, LayoutDashboard, ListTodo, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarDays, Check, FileText, GraduationCap, BrainCircuit, LayoutDashboard, ListTodo, Plus, Trash2 } from 'lucide-react';
 
 type Subject = { id: string; name: string };
 type Task = {
@@ -127,6 +127,7 @@ export default function TasksPage() {
           <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
           <span className="nav-item active"><ListTodo size={18}/>Задания</span>
           <Link className="nav-item" href="/materials"><FileText size={18}/>Материалы</Link>
+        <Link className="nav-item" href="/assistant"><BrainCircuit size={18}/>AI-помощник</Link>
         </nav>
       </aside>
       <section className="content">
