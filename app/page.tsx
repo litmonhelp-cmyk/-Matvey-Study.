@@ -75,7 +75,7 @@ export default function Home() {
         <Link className="nav-item" href="/schedule"><CalendarDays size={18}/>Расписание</Link>
         <Link className="nav-item" href="/subjects"><BookOpen size={18}/>Предметы</Link>
         <Link className="nav-item" href="/tasks"><ListTodo size={18}/>Задания<small>{activeTasks.length}</small></Link>
-        <span className="nav-item"><FileText size={18}/>Материалы</span>
+        <Link className="nav-item" href="/materials"><FileText size={18}/>Материалы</Link>
       </nav>
       <div className="side-bottom"><div className="progress-card"><Target size={17}/><div><b>Учебный прогресс</b><span>{completed} из {tasks.length} заданий</span><div className="progress"><i style={{ width: (tasks.length ? completed / tasks.length * 100 : 0) + '%' }}/></div></div></div></div>
     </aside>
