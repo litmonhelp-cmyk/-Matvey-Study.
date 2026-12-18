@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { ArrowLeft, BookOpen, CalendarDays, Check, GraduationCap, LayoutDashboard, ListTodo, Plus, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarDays, Check, FileText, GraduationCap, LayoutDashboard, ListTodo, Plus, Pencil, Trash2, X } from 'lucide-react';
 
 type Subject = {
   id: string;
