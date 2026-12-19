@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
 
+export const runtime = 'nodejs';
+
 type ChatMessage = { role: 'user' | 'assistant'; content: string };
 type JsonObject = Record<string, unknown>;
 
@@ -144,7 +146,7 @@ async function executeFunction(
   if (name === 'read_material') {
     const materialId = asString(args.material_id);
     if (!materialId) return { ok: false, message: 'Не удалось определить материал. Укажи его название.' };
-    const { data: material, error: materialError } = await supabase.from('materials').select('id, title, storage_path, mime_type').eq('id', materialId).maybeSingle();
+    const { data: material, error: materialError } = await supabase.from('materials').select('id, title, storage_path, mime_type').eq('id', materialId).eq('user_id', userId).maybeSingle();
     if (materialError) return { ok: false, message: 'Не удалось найти материал: ' + materialError.message };
     if (!material) return { ok: false, message: 'Материал не найден в твоей библиотеке.' };
     const { data: signed, error: signedError } = await supabase.storage.from('materials').createSignedUrl(material.storage_path, 60);
