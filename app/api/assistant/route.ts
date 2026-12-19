@@ -75,6 +75,28 @@ const functionDeclarations = [
     },
   },
   {
+    name: 'delete_task',
+    description: 'Удалить существующее задание ТОЛЬКО после явного подтверждения пользователя точной фразой «УДАЛИТЬ ЗАДАНИЕ <task_id>». Сначала найди запись однозначно и попроси пользователя отправить эту фразу. Не вызывай инструмент до получения точной фразы.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        task_id: { type: 'STRING', description: 'ID задания из контекста.' },
+      },
+      required: ['task_id'],
+    },
+  },
+  {
+    name: 'delete_lesson',
+    description: 'Удалить существующее занятие ТОЛЬКО после явного подтверждения пользователя точной фразой «УДАЛИТЬ ЗАНЯТИЕ <lesson_id>». Сначала найди запись однозначно и попроси пользователя отправить эту фразу. Не вызывай инструмент до получения точной фразы.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        lesson_id: { type: 'STRING', description: 'ID занятия из контекста.' },
+      },
+      required: ['lesson_id'],
+    },
+  },
+  {
     name: 'create_lesson',
     description: 'Добавить занятие в расписание. Вызывай только по прямой просьбе пользователя, если предмет, день и время известны.',
     parameters: {
@@ -103,6 +125,7 @@ async function executeFunction(
   userId: string,
   name: string,
   args: JsonObject,
+  confirmationText: string,
 ): Promise<JsonObject> {
   if (name === 'create_task') {
     const title = asString(args.title);
@@ -258,6 +281,37 @@ async function executeFunction(
     return { ok: true, message: 'Занятие обновлено.', lesson: data };
   }
 
+  if (name === 'delete_task') {
+    const taskId = asString(args.task_id);
+    if (!taskId) return { ok: false, message: 'Не удалось определить задание. Ничего не удалено.' };
+    if (confirmationText !== 'УДАЛИТЬ ЗАДАНИЕ ' + taskId) {
+      return { ok: false, message: 'Удаление не подтверждено. Ничего не удалено. Для подтверждения пользователь должен отправить точную фразу: УДАЛИТЬ ЗАДАНИЕ ' + taskId };
+    }
+    const { data: task, error: findError } = await supabase.from('tasks').select('id, title').eq('id', taskId).maybeSingle();
+    if (findError) return { ok: false, message: 'Не удалось проверить задание: ' + findError.message };
+    if (!task) return { ok: false, message: 'Задание не найдено. Ничего не удалено.' };
+    const { data: deleted, error } = await supabase.from('tasks').delete().eq('id', taskId).select('id').maybeSingle();
+    if (error) return { ok: false, message: 'Не удалось удалить задание: ' + error.message };
+    if (!deleted) return { ok: false, message: 'Задание не удалено. Возможно, оно уже отсутствует.' };
+    return { ok: true, message: 'Задание «' + task.title + '» удалено.' };
+  }
+
+  if (name === 'delete_lesson') {
+    const lessonId = asString(args.lesson_id);
+    if (!lessonId) return { ok: false, message: 'Не удалось определить занятие. Ничего не удалено.' };
+    if (confirmationText !== 'УДАЛИТЬ ЗАНЯТИЕ ' + lessonId) {
+      return { ok: false, message: 'Удаление не подтверждено. Ничего не удалено. Для подтверждения пользователь должен отправить точную фразу: УДАЛИТЬ ЗАНЯТИЕ ' + lessonId };
+    }
+    const { data: lesson, error: findError } = await supabase.from('lessons').select('id, weekday, start_time, end_time, subject_id').eq('id', lessonId).maybeSingle();
+    if (findError) return { ok: false, message: 'Не удалось проверить занятие: ' + findError.message };
+    if (!lesson) return { ok: false, message: 'Занятие не найдено. Ничего не удалено.' };
+    const { data: deleted, error } = await supabase.from('lessons').delete().eq('id', lessonId).select('id').maybeSingle();
+    if (error) return { ok: false, message: 'Не удалось удалить занятие: ' + error.message };
+    if (!deleted) return { ok: false, message: 'Занятие не удалено. Возможно, оно уже отсутствует.' };
+    const { data: subject } = await supabase.from('subjects').select('name').eq('id', lesson.subject_id).maybeSingle();
+    return { ok: true, message: 'Занятие «' + (subject?.name ?? 'Без названия') + '» удалено из расписания.' };
+  }
+
   if (name === 'create_lesson') {
     const subjectName = asString(args.subject_name);
     const weekday = Number(args.weekday);
@@ -327,7 +381,7 @@ export async function POST(request: Request) {
     };
 
     const instructions = `Ты — Matvey AI, учебный помощник персональной системы Matvey Study. Общайся на русском, если пользователь не просит другой язык. Отвечай понятно, честно и по делу. Используй только данные текущего авторизованного аккаунта. Не выдумывай расписание, дедлайны, преподавателей или содержимое файлов. Текущая дата и время: ${context.today}. Дни недели для действий: 1 понедельник, 2 вторник, 3 среда, 4 четверг, 5 пятница.
-Ты можешь выполнять действия: create_task (добавить задание), set_task_status (изменить статус задания), update_task (редактировать задание), create_lesson (добавить занятие), update_lesson (редактировать занятие). Вызывай их только когда пользователь прямо просит выполнить действие. Если для действия не хватает обязательных сведений, задай уточняющий вопрос вместо вызова инструмента. Для дедлайна не угадывай дату или время; если пользователь сказал относительную дату вроде «завтра», вычисли её от текущей даты и используй часовой пояс Europe/Kyiv, но не выдумывай время. Для смены статуса убедись, что задание однозначно определено. Не удаляй записи: инструмента удаления нет. Для редактирования задания или занятия используй соответствующий инструмент update_task или update_lesson только по прямой просьбе пользователя. Если пользователь не уточнил, какую именно запись менять, задай вопрос. Передавай только явно запрошенные изменения; не меняй остальные поля. После вызова инструмента сообщи только результат, возвращённый инструментом; никогда не утверждай об успешном сохранении, если инструмент вернул ошибку.
+Ты можешь выполнять действия: create_task (добавить задание), set_task_status (изменить статус задания), update_task (редактировать задание), delete_task (удалить задание после подтверждения), create_lesson (добавить занятие), update_lesson (редактировать занятие), delete_lesson (удалить занятие после подтверждения). Вызывай их только когда пользователь прямо просит выполнить действие. Если для действия не хватает обязательных сведений, задай уточняющий вопрос вместо вызова инструмента. Для дедлайна не угадывай дату или время; если пользователь сказал относительную дату вроде «завтра», вычисли её от текущей даты и используй часовой пояс Europe/Kyiv, но не выдумывай время. Для смены статуса убедись, что задание однозначно определено. Удаление заданий и занятий разрешено только в два этапа. Сначала найди запись по ID из контекста, покажи пользователю, что именно будет удалено, и попроси отправить точную фразу подтверждения «УДАЛИТЬ ЗАДАНИЕ <task_id>» или «УДАЛИТЬ ЗАНЯТИЕ <lesson_id>». Не вызывай delete_task/delete_lesson в первом ответе. Вызывай инструмент только если последнее сообщение пользователя в точности совпадает с нужной фразой для выбранного ID; иначе ничего не удаляй и снова запроси подтверждение. Не считай обычное «да», «ок» или «удаляй» подтверждением. Никогда не удаляй неоднозначную запись. Для редактирования задания или занятия используй соответствующий инструмент update_task или update_lesson только по прямой просьбе пользователя. Если пользователь не уточнил, какую именно запись менять, задай вопрос. Передавай только явно запрошенные изменения; не меняй остальные поля. После вызова инструмента сообщи только результат, возвращённый инструментом; никогда не утверждай об успешном сохранении, если инструмент вернул ошибку.
 Для создания занятия обязательно нужны предмет, день недели, время начала и окончания. Неделя по умолчанию — all, если пользователь не уточнил чётную или нечётную. Тип занятия по умолчанию — Лекция.
 Контекст Matvey Study (данные текущего пользователя):
 ${JSON.stringify(context)}`;
@@ -367,7 +421,7 @@ ${JSON.stringify(context)}`;
         const responses = [];
         for (const part of calls) {
           const call = part.functionCall as { name: string; args?: JsonObject };
-          const actionResult = await executeFunction(supabase, user.id, call.name, call.args ?? {});
+          const actionResult = await executeFunction(supabase, user.id, call.name, call.args ?? {}, safeMessages[safeMessages.length - 1]?.content ?? '');
           responses.push({ functionResponse: { name: call.name, response: actionResult } });
         }
         contents.push({ role: 'user', parts: responses });
