@@ -78,7 +78,7 @@ async function executeFunction(
     const dueAt = asString(args.due_at);
     if (dueAt && Number.isNaN(Date.parse(dueAt))) return { ok: false, message: 'Дата дедлайна передана в неверном формате. Уточни дату и время.' };
     const requestedPriority = asString(args.priority);
-    const priority = ['low', 'normal', 'high'].includes(requestedPriority) ? requestedPriority : 'normal';
+    const priority = (['low', 'normal', 'high'].includes(requestedPriority) ? requestedPriority : 'normal') as 'low' | 'normal' | 'high';
     const { data, error } = await supabase.from('tasks').insert({
       user_id: userId,
       title,
@@ -123,7 +123,7 @@ async function executeFunction(
     if (subjectError) return { ok: false, message: 'Не удалось проверить предмет: ' + subjectError.message };
     if (!subjects?.length) return { ok: false, message: 'Предмет «' + subjectName + '» не найден. Сначала добавь его в раздел «Предметы».' };
     if (subjects.length > 1) return { ok: false, message: 'Нашлось несколько совпадений для предмета «' + subjectName + '». Уточни название.' };
-    const weekType = ['all', 'odd', 'even'].includes(asString(args.week_type)) ? asString(args.week_type) : 'all';
+    const weekType = (['all', 'odd', 'even'].includes(asString(args.week_type)) ? asString(args.week_type) : 'all') as 'all' | 'odd' | 'even';
     const { data, error } = await supabase.from('lessons').insert({
       user_id: userId,
       subject_id: subjects[0].id,
