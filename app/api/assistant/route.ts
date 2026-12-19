@@ -34,6 +34,47 @@ const functionDeclarations = [
     },
   },
   {
+    name: 'update_task',
+    description: 'Редактировать существующее задание. Вызывай только по прямой просьбе пользователя и когда задание однозначно определено по task_id или точному title. Передавай только поля, которые пользователь попросил изменить.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        task_id: { type: 'STRING', description: 'ID задания из контекста.' },
+        title_match: { type: 'STRING', description: 'Точное текущее название задания, если ID неизвестен.' },
+        new_title: { type: 'STRING', description: 'Новое название.' },
+        description: { type: 'STRING', description: 'Новое описание; пустая строка очищает описание.' },
+        subject_name: { type: 'STRING', description: 'Новое название предмета из списка.' },
+        clear_subject: { type: 'BOOLEAN', description: 'Убрать привязку к предмету, если пользователь прямо попросил.' },
+        due_at: { type: 'STRING', description: 'Новый дедлайн в ISO 8601 с часовым поясом.' },
+        clear_due_at: { type: 'BOOLEAN', description: 'Убрать дедлайн, если пользователь прямо попросил.' },
+        priority: { type: 'STRING', enum: ['low', 'normal', 'high'] },
+      },
+      required: [],
+    },
+  },
+  {
+    name: 'update_lesson',
+    description: 'Редактировать существующее занятие. Вызывай только по прямой просьбе пользователя. Однозначно определи занятие по lesson_id из контекста либо по current_subject_name, weekday и current_start_time. Передавай только изменяемые поля.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        lesson_id: { type: 'STRING', description: 'ID существующего занятия из контекста.' },
+        current_subject_name: { type: 'STRING', description: 'Текущий предмет занятия для поиска, если ID неизвестен.' },
+        weekday: { type: 'INTEGER', description: 'Текущий день занятия для поиска (1 понедельник — 5 пятница); также используется как новый день, если меняется.' },
+        current_start_time: { type: 'STRING', description: 'Текущее время начала HH:MM для точного поиска, если ID неизвестен.' },
+        subject_name: { type: 'STRING', description: 'Новый предмет, если меняется.' },
+        new_weekday: { type: 'INTEGER', description: 'Новый день недели: 1 понедельник — 5 пятница.' },
+        start_time: { type: 'STRING', description: 'Новое время начала HH:MM.' },
+        end_time: { type: 'STRING', description: 'Новое время окончания HH:MM.' },
+        week_type: { type: 'STRING', enum: ['all', 'odd', 'even'] },
+        lesson_type: { type: 'STRING', description: 'Новый тип занятия, например Лекция или Практика.' },
+        room: { type: 'STRING', description: 'Новая аудитория; пустая строка очищает поле.' },
+        notes: { type: 'STRING', description: 'Новые заметки; пустая строка очищает поле.' },
+      },
+      required: [],
+    },
+  },
+  {
     name: 'create_lesson',
     description: 'Добавить занятие в расписание. Вызывай только по прямой просьбе пользователя, если предмет, день и время известны.',
     parameters: {
@@ -110,6 +151,113 @@ async function executeFunction(
     return { ok: true, message: 'Статус задания «' + matches[0].title + '» изменён: ' + labels[status] + '.' };
   }
 
+  if (name === 'update_task') {
+    const taskId = asString(args.task_id);
+    const titleMatch = asString(args.title_match);
+    if (!taskId && !titleMatch) return { ok: false, message: 'Не удалось определить задание. Укажи его название.' };
+    let findQuery = supabase.from('tasks').select('id, title').limit(2);
+    if (taskId) findQuery = findQuery.eq('id', taskId);
+    else findQuery = findQuery.ilike('title', titleMatch);
+    const { data: matches, error: findError } = await findQuery;
+    if (findError) return { ok: false, message: 'Не удалось найти задание: ' + findError.message };
+    if (!matches?.length) return { ok: false, message: 'Такое задание не найдено.' };
+    if (matches.length > 1) return { ok: false, message: 'Нашлось несколько заданий с таким названием. Уточни, какое именно.' };
+
+    const patch: Record<string, unknown> = {};
+    if (typeof args.new_title === 'string') {
+      const value = asString(args.new_title);
+      if (!value) return { ok: false, message: 'Название задания не может быть пустым.' };
+      patch.title = value;
+    }
+    if (typeof args.description === 'string') patch.description = asString(args.description) || null;
+    if (args.clear_subject === true) patch.subject_id = null;
+    else if (typeof args.subject_name === 'string' && asString(args.subject_name)) {
+      const { data: subjects, error } = await supabase.from('subjects').select('id, name').ilike('name', asString(args.subject_name)).limit(2);
+      if (error) return { ok: false, message: 'Не удалось проверить предмет: ' + error.message };
+      if (!subjects?.length) return { ok: false, message: 'Предмет «' + asString(args.subject_name) + '» не найден.' };
+      if (subjects.length > 1) return { ok: false, message: 'Нашлось несколько совпадений для предмета. Уточни название.' };
+      patch.subject_id = subjects[0].id;
+    }
+    if (args.clear_due_at === true) patch.due_at = null;
+    else if (typeof args.due_at === 'string' && asString(args.due_at)) {
+      const dueAt = asString(args.due_at);
+      if (Number.isNaN(Date.parse(dueAt))) return { ok: false, message: 'Дата дедлайна передана в неверном формате.' };
+      patch.due_at = dueAt;
+    }
+    if (typeof args.priority === 'string') {
+      const priority = asString(args.priority);
+      if (!['low', 'normal', 'high'].includes(priority)) return { ok: false, message: 'Неизвестный приоритет.' };
+      patch.priority = priority;
+    }
+    if (!Object.keys(patch).length) return { ok: false, message: 'Не указано, что именно нужно изменить.' };
+    const { data, error } = await supabase.from('tasks').update(patch).eq('id', matches[0].id).select('id, title, description, subject_id, due_at, priority').single();
+    if (error) return { ok: false, message: 'Не удалось обновить задание: ' + error.message };
+    return { ok: true, message: 'Задание обновлено.', task: data };
+  }
+
+  if (name === 'update_lesson') {
+    const lessonId = asString(args.lesson_id);
+    const currentSubjectName = asString(args.current_subject_name);
+    const currentStartTime = asString(args.current_start_time);
+    const currentWeekday = Number(args.weekday);
+    if (!lessonId && (!currentSubjectName || !Number.isInteger(currentWeekday) || currentWeekday < 1 || currentWeekday > 5 || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(currentStartTime))) {
+      return { ok: false, message: 'Не удалось однозначно определить занятие. Нужны его ID или текущие предмет, день и время начала.' };
+    }
+    let findQuery = supabase.from('lessons').select('id, subject_id, weekday, start_time, end_time').limit(2);
+    if (lessonId) findQuery = findQuery.eq('id', lessonId);
+    else {
+      const { data: currentSubjects, error: currentSubjectError } = await supabase.from('subjects').select('id, name').ilike('name', currentSubjectName).limit(2);
+      if (currentSubjectError) return { ok: false, message: 'Не удалось проверить текущий предмет: ' + currentSubjectError.message };
+      if (!currentSubjects?.length) return { ok: false, message: 'Текущий предмет «' + currentSubjectName + '» не найден.' };
+      if (currentSubjects.length > 1) return { ok: false, message: 'Название текущего предмета неоднозначно.' };
+      findQuery = findQuery.eq('subject_id', currentSubjects[0].id).eq('weekday', currentWeekday).eq('start_time', currentStartTime);
+    }
+    const { data: matches, error: findError } = await findQuery;
+    if (findError) return { ok: false, message: 'Не удалось найти занятие: ' + findError.message };
+    if (!matches?.length) return { ok: false, message: 'Такое занятие не найдено.' };
+    if (matches.length > 1) return { ok: false, message: 'Нашлось несколько подходящих занятий. Уточни, какое именно.' };
+
+    const patch: Record<string, unknown> = {};
+    if (typeof args.subject_name === 'string' && asString(args.subject_name)) {
+      const { data: subjects, error } = await supabase.from('subjects').select('id, name').ilike('name', asString(args.subject_name)).limit(2);
+      if (error) return { ok: false, message: 'Не удалось проверить новый предмет: ' + error.message };
+      if (!subjects?.length) return { ok: false, message: 'Предмет «' + asString(args.subject_name) + '» не найден.' };
+      if (subjects.length > 1) return { ok: false, message: 'Нашлось несколько совпадений для нового предмета.' };
+      patch.subject_id = subjects[0].id;
+    }
+    if (args.new_weekday !== undefined) {
+      const value = Number(args.new_weekday);
+      if (!Number.isInteger(value) || value < 1 || value > 5) return { ok: false, message: 'День недели должен быть от 1 до 5.' };
+      patch.weekday = value;
+    }
+    const timePattern = /^([01]\\d|2[0-3]):[0-5]\\d$/;
+    if (args.start_time !== undefined) {
+      const value = asString(args.start_time);
+      if (!timePattern.test(value)) return { ok: false, message: 'Новое время начала должно быть в формате HH:MM.' };
+      patch.start_time = value;
+    }
+    if (args.end_time !== undefined) {
+      const value = asString(args.end_time);
+      if (!timePattern.test(value)) return { ok: false, message: 'Новое время окончания должно быть в формате HH:MM.' };
+      patch.end_time = value;
+    }
+    const nextStart = (patch.start_time as string | undefined) ?? matches[0].start_time.slice(0, 5);
+    const nextEnd = (patch.end_time as string | undefined) ?? matches[0].end_time.slice(0, 5);
+    if (nextStart >= nextEnd) return { ok: false, message: 'Время окончания должно быть позже времени начала.' };
+    if (args.week_type !== undefined) {
+      const value = asString(args.week_type);
+      if (!['all', 'odd', 'even'].includes(value)) return { ok: false, message: 'Неизвестный тип недели.' };
+      patch.week_type = value;
+    }
+    if (typeof args.lesson_type === 'string' && asString(args.lesson_type)) patch.lesson_type = asString(args.lesson_type);
+    if (typeof args.room === 'string') patch.room = asString(args.room) || null;
+    if (typeof args.notes === 'string') patch.notes = asString(args.notes) || null;
+    if (!Object.keys(patch).length) return { ok: false, message: 'Не указано, что именно нужно изменить.' };
+    const { data, error } = await supabase.from('lessons').update(patch).eq('id', matches[0].id).select('id, subject_id, weekday, start_time, end_time, week_type, lesson_type, room, notes').single();
+    if (error) return { ok: false, message: 'Не удалось обновить занятие: ' + error.message };
+    return { ok: true, message: 'Занятие обновлено.', lesson: data };
+  }
+
   if (name === 'create_lesson') {
     const subjectName = asString(args.subject_name);
     const weekday = Number(args.weekday);
@@ -179,7 +327,7 @@ export async function POST(request: Request) {
     };
 
     const instructions = `Ты — Matvey AI, учебный помощник персональной системы Matvey Study. Общайся на русском, если пользователь не просит другой язык. Отвечай понятно, честно и по делу. Используй только данные текущего авторизованного аккаунта. Не выдумывай расписание, дедлайны, преподавателей или содержимое файлов. Текущая дата и время: ${context.today}. Дни недели для действий: 1 понедельник, 2 вторник, 3 среда, 4 четверг, 5 пятница.
-Ты можешь выполнять три действия: create_task (добавить задание), set_task_status (изменить статус задания), create_lesson (добавить занятие). Вызывай их только когда пользователь прямо просит выполнить действие. Если для действия не хватает обязательных сведений, задай уточняющий вопрос вместо вызова инструмента. Для дедлайна не угадывай дату или время; если пользователь сказал относительную дату вроде «завтра», вычисли её от текущей даты и используй часовой пояс Europe/Kyiv, но не выдумывай время. Для смены статуса убедись, что задание однозначно определено. Не удаляй и не редактируй существующие записи, поскольку таких инструментов нет. После вызова инструмента сообщи только результат, возвращённый инструментом; никогда не утверждай об успешном сохранении, если инструмент вернул ошибку.
+Ты можешь выполнять действия: create_task (добавить задание), set_task_status (изменить статус задания), update_task (редактировать задание), create_lesson (добавить занятие), update_lesson (редактировать занятие). Вызывай их только когда пользователь прямо просит выполнить действие. Если для действия не хватает обязательных сведений, задай уточняющий вопрос вместо вызова инструмента. Для дедлайна не угадывай дату или время; если пользователь сказал относительную дату вроде «завтра», вычисли её от текущей даты и используй часовой пояс Europe/Kyiv, но не выдумывай время. Для смены статуса убедись, что задание однозначно определено. Не удаляй записи: инструмента удаления нет. Для редактирования задания или занятия используй соответствующий инструмент update_task или update_lesson только по прямой просьбе пользователя. Если пользователь не уточнил, какую именно запись менять, задай вопрос. Передавай только явно запрошенные изменения; не меняй остальные поля. После вызова инструмента сообщи только результат, возвращённый инструментом; никогда не утверждай об успешном сохранении, если инструмент вернул ошибку.
 Для создания занятия обязательно нужны предмет, день недели, время начала и окончания. Неделя по умолчанию — all, если пользователь не уточнил чётную или нечётную. Тип занятия по умолчанию — Лекция.
 Контекст Matvey Study (данные текущего пользователя):
 ${JSON.stringify(context)}`;
