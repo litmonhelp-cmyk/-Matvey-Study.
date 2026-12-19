@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import pdfParse from 'pdf-parse';
+// Import the parser core directly; the package root runs a bundled test-file check during Next.js build.
+// @ts-expect-error pdf-parse 1.1.1 does not publish typings for this internal entrypoint.
+import pdfParse from 'pdf-parse/lib/pdf-parse.js';
 import mammoth from 'mammoth';
 
 export const runtime = 'nodejs';
