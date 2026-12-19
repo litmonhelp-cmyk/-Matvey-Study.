@@ -200,7 +200,7 @@ async function executeFunction(
     const currentSubjectName = asString(args.current_subject_name);
     const currentStartTime = asString(args.current_start_time);
     const currentWeekday = Number(args.weekday);
-    if (!lessonId && (!currentSubjectName || !Number.isInteger(currentWeekday) || currentWeekday < 1 || currentWeekday > 5 || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(currentStartTime))) {
+    if (!lessonId && (!currentSubjectName || !Number.isInteger(currentWeekday) || currentWeekday < 1 || currentWeekday > 5 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(currentStartTime))) {
       return { ok: false, message: 'Не удалось однозначно определить занятие. Нужны его ID или текущие предмет, день и время начала.' };
     }
     let findQuery = supabase.from('lessons').select('id, subject_id, weekday, start_time, end_time').limit(2);
@@ -230,7 +230,7 @@ async function executeFunction(
       if (!Number.isInteger(value) || value < 1 || value > 5) return { ok: false, message: 'День недели должен быть от 1 до 5.' };
       patch.weekday = value;
     }
-    const timePattern = /^([01]\\d|2[0-3]):[0-5]\\d$/;
+    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
     if (args.start_time !== undefined) {
       const value = asString(args.start_time);
       if (!timePattern.test(value)) return { ok: false, message: 'Новое время начала должно быть в формате HH:MM.' };
